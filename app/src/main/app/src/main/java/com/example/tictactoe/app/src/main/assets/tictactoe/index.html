@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic-Tac-Toe Rewards</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 14px;
+    }
+    .topbar {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: 14px;
+    }
+    .coins { font-weight: 700; color: #facc15; }
+    .controls {
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--card);
+      color: var(--text);
+    }
+    button.primary { background: var(--accent); color: #0f172a; }
+    button.reward { background: var(--accent-2); color: #052e16; }
+    .board {
+      width: 100%;
+      max-width: 360px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .cell {
+      aspect-ratio: 1 / 1;
+      background: var(--card);
+      border-radius: 14px;
+      font-size: 2.4rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .status { color: var(--muted); min-height: 24px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>Tic-Tac-Toe</div>
+    <div class="coins">Coins: <span id="coins">0</span></div>
+  </div>
+
+  <div class="controls">
+    <button id="modeBot" class="primary" onclick="setMode('bot')">1P vs Bot</button>
+    <button id="modePvp" onclick="setMode('pvp')">2P Local</button>
+    <button onclick="resetBoard()">Restart</button>
+    <button class="reward" onclick="watchRewardAd()">+50 Coins Ad</button>
+  </div>
+
+  <div class="status" id="status">Your turn (X)</div>
+  <div class="board" id="board"></div>
+
+  <script>
+    const COIN_KEY = "ttt_coins_v1";
+    let coins = Number(localStorage.getItem(COIN_KEY) || "0");
+    let board = Array(9).fill("");
+    let currentPlayer = "X";
+    let mode = "bot";
+    let gameOver = false;
+
+    const wins = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    const boardEl = document.getElementById("board");
+    const statusEl = document.getElementById("status");
+    const coinsEl = document.getElementById("coins");
+
+    function updateCoins(amountToAdd) {
+      coins += amountToAdd;
+      localStorage.setItem(COIN_KEY, String(coins));
+      coinsEl.textContent = coins;
+    }
+
+    function setMode(nextMode) {
+      mode = nextMode;
+      document.getElementById("modeBot").className = mode === "bot" ? "primary" : "";
+      document.getElementById("modePvp").className = mode === "pvp" ? "primary" : "";
+      resetBoard();
+    }
+
+    function resetBoard() {
+      board = Array(9).fill("");
+      currentPlayer = "X";
+      gameOver = false;
+      statusEl.textContent = mode === "bot" ? "Your turn (X)" : "Player X turn";
+      render();
+    }
+
+    function checkWinner() {
+      for (const [a, b, c] of wins) {
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return board[a];
+        }
+      }
+      return board.includes("") ? null : "draw";
+    }
+
+    function handleMove(index) {
+      if (gameOver || board[index]) return;
+      board[index] = currentPlayer;
+      render();
+
+      const result = checkWinner();
+      if (result) {
+        gameOver = true;
+        if (result === "draw") {
+          statusEl.textContent = "Draw! Restart to play again.";
+        } else {
+          statusEl.textContent = result + " wins!";
+          if (result === "X") updateCoins(10);
+        }
+        return;
+      }
+
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      if (mode === "bot" && currentPlayer === "O") {
+        statusEl.textContent = "Bot thinking...";
+        setTimeout(botMove, 250);
+      } else {
+        statusEl.textContent = "Player " + currentPlayer + " turn";
+      }
+    }
+
+    function botMove() {
+      if (gameOver) return;
+      const empty = board.map((v, i) => v === "" ? i : -1).filter(i => i !== -1);
+      if (!empty.length) return;
+      const pick = empty[Math.floor(Math.random() * empty.length)];
+      handleMove(pick);
+    }
+
+    function render() {
+      boardEl.innerHTML = "";
+      board.forEach((val, idx) => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.textContent = val;
+        cell.onclick = () => handleMove(idx);
+        boardEl.appendChild(cell);
+      });
+    }
+
+    // Unity Ads Bridge (Android WebView)
+    function watchRewardAd() {
+      if (window.UnityBridge && typeof window.UnityBridge.showRewardedAd === "function") {
+        window.UnityBridge.showRewardedAd();
+      } else {
+        alert("Browser Test Mode: Android APK will show Unity Rewarded Ad.");
+        window.onUnityRewardResult(true);
+      }
+    }
+
+    window.onUnityRewardResult = function(completed) {
+      if (completed) {
+        updateCoins(50);
+        statusEl.textContent = "Reward claimed: +50 coins";
+      } else {
+        statusEl.textContent = "Ad not completed.";
+      }
+    };
+
+    coinsEl.textContent = coins;
+    render();
+  </script>
+</body>
+</html>
