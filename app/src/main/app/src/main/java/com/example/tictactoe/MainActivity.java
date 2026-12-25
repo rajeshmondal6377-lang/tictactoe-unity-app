@@ -16,8 +16,8 @@ import com.unity3d.ads.UnityAdsShowOptions;
 
 public class MainActivity extends AppCompatActivity {
     private WebView webView;
-    private final String unityGameId = "600557544";
-    private final String adUnitId = "Rewarded_Android";
+    private final String unityGameId = "800557544";
+    private final String adUnitId = "BP_Rewarded_Android";
     private boolean isAdLoaded = false;
 
     @SuppressLint("SetJavaScriptEnabled")
